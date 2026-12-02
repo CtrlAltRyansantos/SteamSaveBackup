@@ -1,4 +1,3 @@
-.log
-.ps1
-.conf
-.txt
+*.log
+*.conf
+Backups/

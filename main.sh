@@ -19,7 +19,9 @@ if [ ! -f "$arquivoConfig" ]; then
     touch "$arquivoConfig" 
     echo "arquivo de configuração criado em: $arquivoConfig" >> ""$pastaBase/logs.log""
     echo -e 'quantidadeMaximaPorDia=3
-            \npastaDoSave=""' > "$arquivoConfig"
+            \npastaDoSave=""    ## Path para o save do jogo
+            \ntamanhoMaximo=""  ## em Megabytes (opcional)
+            \nsalvamenoPersonalizado="" ' > "$arquivoConfig"
 fi
 
 . "$arquivoConfig" ## le arquivo de config e puxa as variaveis 
@@ -36,27 +38,25 @@ nomeArquivo="save $(date "+%d_%m %H-%M")"
 
 if [ ! -d "$localSalvamentoPadrao" ]; then
     mkdir -p "$localSalvamentoPadrao" 
-    echo "pasta local criada para $nomeDoJogo "
+    echo "pasta local criada para $nomeDoJogo" >> "$pastaBase/logs.log"
 fi
 
+rm -rf "$localSalvamentoPadrao/$nomeArquivo" ## se houver um backup feito no mesmo minuto sera sobrescrito
 cp -r "$pastaDoSave" "$localSalvamentoPadrao/$nomeArquivo" ## copia do save
 
 if (( $(find "$localSalvamentoPadrao" -name "save $data*" | wc -l) > $quantidadeMaximaPorDia )); then
     echo "ja existem $quantidadeMaximaPorDia backups hoje, mais antigo apagado." >> "$pastaBase/logs.log"
-    rm -r "$(find "$localSalvamentoPadrao" -name "save $data*" | head -n 1)" >> "$pastaBase/logs.log"
+    rm -rf "$(find "$localSalvamentoPadrao" -name "save $data*" | sort | head -n 1)" >> "$pastaBase/logs.log"
 fi
 
-read -p "Pressione ENTER para fechar..."
+if [ "$tamanhoMaximo" != "" ]  && (( $(du -sm "$localSalvamentoPadrao" | cut -f1) > $tamanhoMaximo )); then
+    echo "pasta de save ja supera $tamanhoMaximo MB, save mais antigo apagado." >> "$pastaBase/logs.log"
+    rm -rf "$localSalvamentoPadrao/$(ls -1tr "$localSalvamentoPadrao" | head -n 1)"
+fi
 
-# if (($OSTYPE == "cygwin" || $OSTYPE == "msys" || $OSTYPE == "win32")); then
-#     "C:\Program Files (x86)\Steam\steamapps\common\Balatro\Balatro.exe"
-#     echo "Windows"
-# else (( )); then
-#     echo "Linux"
-#     ./Balatro
-# fi
+
+read -p "Pressione ENTER para fechar..."
 
 # $0 local atual deste arquivo
 
 # save="$HOME\AppData\Roaming\Balatro\1";
-
